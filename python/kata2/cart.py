@@ -5,13 +5,10 @@ from printer import QuotePrinter
 
 
 class Cart:
-    def __init__(self, country):
+    def __init__(self, country, items):
         self.country = country
-        self.items = []
-        self.subtotal = None
-
-    def load(self, items):
         self.items = list(items)
+        self.subtotal = None
 
     def calculate(self):
         self.subtotal = round(
