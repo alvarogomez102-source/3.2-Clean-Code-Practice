@@ -11,5 +11,4 @@ class CartApplication:
                 CartItem("Headphones", 30.00, 1),
             ]
         )
-        cart.calculate()
         cart.print_quote()

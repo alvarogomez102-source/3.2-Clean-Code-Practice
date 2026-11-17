@@ -9,6 +9,7 @@ class Cart:
         self.country = country
         self.items = list(items)
         self.subtotal = None
+        self.calculate()
 
     def calculate(self):
         self.subtotal = round(
