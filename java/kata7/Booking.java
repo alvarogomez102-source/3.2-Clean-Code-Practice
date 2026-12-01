@@ -1,42 +1,21 @@
-public class Booking {
-    private final Film film;
-    private final boolean weekend;
-    private final boolean student;
-    private SeatSelection seats;
-    private Double total;
+import java.util.Objects;
 
-    public Booking(Film film, boolean weekend, boolean student) {
-        this.film = film;
-        this.weekend = weekend;
-        this.student = student;
+/**
+ * An immutable, fully specified booking. It knows its price but nothing about
+ * tickets, promotion wording or output, and it has no call-order requirements.
+ */
+public record Booking(Film film, ShowDay day, TicketCategory category, SeatSelection seats) {
+    private static final double BOOKING_FEE = 2;
+
+    public Booking {
+        Objects.requireNonNull(film, "film");
+        Objects.requireNonNull(day, "day");
+        Objects.requireNonNull(category, "category");
+        Objects.requireNonNull(seats, "seats");
     }
 
-    public void setSeats(int seats) {
-        if (seats < 1) {
-            throw new IllegalArgumentException("At least one seat is required");
-        }
-        this.seats = new SeatSelection(seats);
-    }
-
-    public void calculate() {
-        if (seats == null) {
-            throw new IllegalStateException("Call setSeats() first");
-        }
-        double price = weekend ? 12 : 9;
-        if (student) {
-            price = price * 0.80;
-        }
-        total = Math.round((price * seats.count() + 2) * 100.0) / 100.0;
-    }
-
-    public String promotion() {
-        return new PromotionText().forBooking(weekend, student);
-    }
-
-    public void printTicket() {
-        if (total == null) {
-            throw new IllegalStateException("Call calculate() first");
-        }
-        new TicketPrinter().print(new Ticket(film, seats, promotion(), total));
+    public double total() {
+        double seatPrice = day.basePrice() * category.priceMultiplier();
+        return Math.round((seatPrice * seats.count() + BOOKING_FEE) * 100.0) / 100.0;
     }
 }
