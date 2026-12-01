@@ -1,23 +1,39 @@
-public class NotificationService {
-    private final EmailSender email = new EmailSender();
-    private final SmsSender sms = new SmsSender();
-    private final AuditLog audit = new AuditLog();
-    private final MessageFormatter formatter = new MessageFormatter();
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
 
-    public void send(String channel, String destination, String message, boolean urgent) {
-        Notification notification = new Notification(channel, destination, message, urgent);
-        String text = formatter.format(notification);
-        if (channel.equals("email")) {
-            email.send(destination, text);
-        } else if (channel.equals("sms")) {
-            sms.send(destination, text);
-        } else {
-            throw new IllegalArgumentException("Unknown channel: " + channel);
+/**
+ * The stable workflow: format the message, deliver it through the sender for
+ * its channel, record it. Channels are injected, so supporting a new one needs
+ * no change here.
+ */
+public class NotificationService {
+    private final Map<String, NotificationSender> sendersByChannel = new HashMap<>();
+    private final MessageFormatter formatter;
+    private final AuditLog audit;
+
+    public NotificationService(
+        Collection<NotificationSender> senders,
+        MessageFormatter formatter,
+        AuditLog audit
+    ) {
+        for (NotificationSender sender : senders) {
+            if (sendersByChannel.put(sender.channel(), sender) != null) {
+                throw new IllegalArgumentException("Duplicate channel: " + sender.channel());
+            }
         }
-        audit.add(channel + " -> " + destination + ": " + text);
+        this.formatter = Objects.requireNonNull(formatter, "formatter");
+        this.audit = Objects.requireNonNull(audit, "audit");
     }
 
-    public void printAudit() {
-        audit.print();
+    public void send(Notification notification) {
+        NotificationSender sender = sendersByChannel.get(notification.channel());
+        if (sender == null) {
+            throw new IllegalArgumentException("Unknown channel: " + notification.channel());
+        }
+        String text = formatter.format(notification);
+        sender.send(notification.destination(), text);
+        audit.add(notification.channel() + " -> " + notification.destination() + ": " + text);
     }
 }
