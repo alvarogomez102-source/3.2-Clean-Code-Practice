@@ -1,6 +1,14 @@
+from dataclasses import dataclass
+
+
+MEMBER_DISCOUNT_RATE = 0.10
+MIN_SUBTOTAL_FOR_DISCOUNT = 20.0
+
+
+@dataclass(frozen=True)
 class DiscountRules:
-    def amount(self, sale, subtotal):
-        if (not sale.member or
-            subtotal < 20):
-            return 0
-        return round(subtotal * 0.10, 2)
+    @classmethod
+    def amount(cls, sale, subtotal: float) -> float:
+        if not sale.member or subtotal < MIN_SUBTOTAL_FOR_DISCOUNT:
+            return 0.0
+        return round(subtotal * MEMBER_DISCOUNT_RATE, 2)
