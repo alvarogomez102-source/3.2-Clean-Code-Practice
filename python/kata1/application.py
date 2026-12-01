@@ -1,5 +1,5 @@
 from models import CafeItem, Sale
-from pricing import PriceCalculator
+from pricing import PriceCalculator, CalculationResult
 from receipt import ReceiptPrinter
 
 
@@ -14,5 +14,5 @@ class CafeApplication:
                 CafeItem("Cake", 4.50, 2),
             ],
         )
-        total, discount = PriceCalculator().calc(sale)
-        ReceiptPrinter().print_receipt(sale, total, discount)
+        result: CalculationResult = PriceCalculator().calc(sale)
+        ReceiptPrinter().print_receipt(sale, result.total, result.discount)
