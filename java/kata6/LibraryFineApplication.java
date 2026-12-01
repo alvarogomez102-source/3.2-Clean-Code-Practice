@@ -1,6 +1,6 @@
 import java.util.List;
-import java.util.Locale;
 
+/** Composition root: wires the policy, the calculator and the printer together. */
 public class LibraryFineApplication {
     public void run() {
         LoanLedger ledger = new LoanLedger(List.of(
@@ -8,7 +8,12 @@ public class LibraryFineApplication {
             new Loan("Tidy First?", 12, true),
             new Loan("Code That Fits in Your Head", 30, false)
         ));
-        double total = ledger.totalOutstanding(new FineCalculator());
-        System.out.printf(Locale.ROOT, "Total outstanding: EUR %.2f%n", total);
+        FineCalculator calculator = new FineCalculator(new StandardFinePolicy());
+        FinePrinter printer = new FinePrinter();
+
+        for (FineReceipt receipt : ledger.receipts(calculator)) {
+            printer.print(receipt);
+        }
+        printer.printTotal(ledger.totalOutstanding(calculator));
     }
 }
