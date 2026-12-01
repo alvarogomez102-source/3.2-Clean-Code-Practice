@@ -1,6 +1,8 @@
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
+/** Records what was sent. Storage only: how entries are displayed is up to the caller. */
 public class AuditLog {
     private final List<String> entries = new ArrayList<>();
 
@@ -8,7 +10,7 @@ public class AuditLog {
         entries.add(entry);
     }
 
-    public void print() {
-        for (String entry : entries) System.out.println("AUDIT " + entry);
+    public List<String> entries() {
+        return Collections.unmodifiableList(entries);
     }
 }
