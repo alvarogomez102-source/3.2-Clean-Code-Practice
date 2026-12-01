@@ -1,12 +1,21 @@
-public class FineCalculator {
-    private final FinePolicy policy = new FinePolicy();
-    private final FinePrinter printer = new FinePrinter();
+import java.util.Objects;
 
-    public double calc(Loan l) {
-        double x = policy.baseFine(l.daysLate());
-        if (l.member()) x = x * 0.80;
-        if (x > 20) x = 20;
-        printer.print(new FineReceipt(l.title(), x));
-        return x;
+/**
+ * Computes fines. It never prints, so any screen can ask for an amount
+ * (or a receipt) and decide for itself how to present it.
+ */
+public class FineCalculator {
+    private final FinePolicy policy;
+
+    public FineCalculator(FinePolicy policy) {
+        this.policy = Objects.requireNonNull(policy, "policy");
+    }
+
+    public double amountFor(Loan loan) {
+        return policy.fineFor(loan);
+    }
+
+    public FineReceipt receiptFor(Loan loan) {
+        return new FineReceipt(loan.title(), amountFor(loan));
     }
 }
