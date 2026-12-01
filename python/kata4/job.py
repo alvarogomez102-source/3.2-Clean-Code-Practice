@@ -1,9 +1,8 @@
-from exporters import CsvExporter, HtmlExporter, JsonExporter
-from python.kata4 import exporters
+from exporters import EXPORTERS, Exporter
 
 
 class ExportJob:
-    def __init__(self, title, sales):
+    def __init__(self, title: str, sales: list):
         self.title = title
         self.records = [
             {
@@ -13,20 +12,10 @@ class ExportJob:
             } for sale in sales
         ]
 
-    def run(self, format_name):
-        if self.records is None:
-            raise RuntimeError("Call prepare() before run()")
-        exporters = {
-            "csv": (CsvExporter, "to_csv"),
-            "json": (JsonExporter, "to_json"),
-            "html": (HtmlExporter, "to_html")
-        }
-
-        if format_name not in exporters:
+    def run(self, format_name: str) -> str:
+        if format_name not in EXPORTERS:
             raise ValueError("Unknown format")
 
-        exporter_class, method_name = exporters[format_name]
-        exporter = exporter_class()
-        content = getattr(exporter, method_name)(self.records)
-        print(f"Exported {self.title} as {format_name.upper()}")
+        exporter: Exporter = EXPORTERS[format_name]()
+        content = exporter.export(self.records)
         return content
