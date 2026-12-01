@@ -10,10 +10,10 @@ def main():
         Attendee("Margaret Hamilton", "margaret@example.org", "student", 3, False),
     ]
     for attendee in attendees:
-        service.prepare(attendee)
-        print(f"Quote for {attendee.name}: EUR {service.quote():.2f}")
-        service.register()
-    print("Dashboard:", service.dashboard())
+        quote = service.quote(attendee)
+        print(f"Quote for {attendee.name}: EUR {quote.total:.2f}")
+        service.register(quote)
+    print("Dashboard:", service.get_dashboard())
 
 
 if __name__ == "__main__":

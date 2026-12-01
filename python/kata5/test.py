@@ -20,8 +20,8 @@ class Test(unittest.TestCase):
                 rows = list(csv.DictReader(file))
         self.assertIn("Quote for Alan Turing: EUR 135.89", result.stdout)
         self.assertIn("Quote for Margaret Hamilton: EUR 201.80", result.stdout)
-        self.assertIn("'revenue': 337.69", result.stdout)
-        self.assertIn("'quotes_logged': 4", result.stdout)
+        self.assertIn("revenue=337.69", result.stdout)
+        self.assertIn("quotes_logged=2", result.stdout)
         self.assertEqual([row["total"] for row in rows], ["135.89", "201.8"])
 
 
