@@ -2,11 +2,13 @@ import java.util.List;
 import java.util.Locale;
 
 public class JsonReportWriter implements ReportWriter {
-    public String writeCsv(List<SaleRow> rows) {
-        throw new UnsupportedOperationException("JSON writer cannot produce CSV");
+    @Override
+    public String format() {
+        return "json";
     }
 
-    public String writeJson(List<SaleRow> rows) {
+    @Override
+    public String write(List<SaleRow> rows) {
         StringBuilder result = new StringBuilder("[\n");
         for (int i = 0; i < rows.size(); i++) {
             SaleRow row = rows.get(i);
@@ -18,9 +20,5 @@ public class JsonReportWriter implements ReportWriter {
             result.append('\n');
         }
         return result.append(']').toString();
-    }
-
-    public String writeHtml(List<SaleRow> rows) {
-        throw new UnsupportedOperationException("JSON writer cannot produce HTML");
     }
 }
