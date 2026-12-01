@@ -1,72 +1,58 @@
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
+/**
+ * Orchestrates the dispatch workflow. Every step is delegated to an injected
+ * collaborator, so this class owns the order of the steps and nothing else.
+ * It holds no "current parcel": each call receives the parcel it works on.
+ */
 public class DispatchService {
-    private Parcel pending;
-    private final List<String> audit = new ArrayList<>();
-    private final List<Parcel> sent = new ArrayList<>();
-    private final List<Double> amounts = new ArrayList<>();
-    private final RateCalculator rates = new RateCalculator();
-    private final LabelFormatter labels = new LabelFormatter();
-    private final CsvDispatchStore store = new CsvDispatchStore();
-    private final ConsoleNotifier notifier = new ConsoleNotifier();
+    private final RateCalculator rates;
+    private final LabelFormatter labels;
+    private final DispatchStore store;
+    private final LabelPrinter labelPrinter;
+    private final Notifier notifier;
+    private final AuditLog audit;
+    private final List<DispatchRecord> dispatched = new ArrayList<>();
 
-    public void prepare(Parcel parcel) {
-        if (parcel.reference() == null || parcel.reference().isBlank()) {
-            throw new IllegalArgumentException("Reference is required");
-        }
-        if (parcel.weightKg() <= 0) {
-            throw new IllegalArgumentException("Weight must be positive");
-        }
-        if (parcel.customerEmail() == null || !parcel.customerEmail().contains("@")) {
-            throw new IllegalArgumentException("Valid email is required");
-        }
-        pending = parcel;
+    public DispatchService(
+        RateCalculator rates,
+        LabelFormatter labels,
+        DispatchStore store,
+        LabelPrinter labelPrinter,
+        Notifier notifier,
+        AuditLog audit
+    ) {
+        this.rates = Objects.requireNonNull(rates, "rates");
+        this.labels = Objects.requireNonNull(labels, "labels");
+        this.store = Objects.requireNonNull(store, "store");
+        this.labelPrinter = Objects.requireNonNull(labelPrinter, "labelPrinter");
+        this.notifier = Objects.requireNonNull(notifier, "notifier");
+        this.audit = Objects.requireNonNull(audit, "audit");
     }
 
-    public double quote() {
-        if (pending == null) {
-            throw new IllegalStateException("Call prepare() before quote()");
-        }
-        double total = rates.quote(pending);
-        audit.add("QUOTED " + pending.reference() + " EUR " + total);
+    public double quote(Parcel parcel) {
+        double total = rates.quote(parcel);
+        audit.add("QUOTED " + parcel.reference() + " EUR " + total);
         return total;
     }
 
-    public String label() {
-        if (pending == null) {
-            throw new IllegalStateException("Call prepare() before label()");
-        }
-        return labels.format(pending);
-    }
-
-    public double dispatch() throws IOException {
-        if (pending == null) {
-            throw new IllegalStateException("Call prepare() before dispatch()");
-        }
-        double amount = quote();
-        store.save(pending, amount);
-        System.out.println("LABEL " + label());
-        notifier.send(pending);
-        sent.add(pending);
-        amounts.add(amount);
-        pending = null;
+    /**
+     * Dispatching re-quotes on purpose: the audit trail then records the price
+     * that was actually charged, in addition to any earlier informational quote.
+     */
+    public double dispatch(Parcel parcel) throws IOException {
+        double amount = quote(parcel);
+        store.save(parcel, amount);
+        labelPrinter.print(labels.format(parcel));
+        notifier.send(parcel);
+        dispatched.add(new DispatchRecord(parcel, amount));
         return amount;
     }
 
-    public void printSummary() {
-        double revenue = 0;
-        int expressCount = 0;
-        int internationalCount = 0;
-        for (int i = 0; i < sent.size(); i++) {
-            revenue += amounts.get(i);
-            if (sent.get(i).express()) expressCount++;
-            if (!sent.get(i).destinationCountry().equals("ES")
-                && !sent.get(i).destinationCountry().equals("PT")) {
-                internationalCount++;
-            }
-        }
-        new DispatchSummary(sent.size(), expressCount, internationalCount, revenue, audit.size()).print();
+    public DispatchSummary summary() {
+        return DispatchSummary.of(dispatched, audit.entries().size());
     }
 }

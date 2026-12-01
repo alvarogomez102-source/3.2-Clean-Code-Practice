@@ -1,16 +1,21 @@
 public class RateCalculator {
+    private static final double INCLUDED_WEIGHT_KG = 2;
+    private static final double PRICE_PER_EXTRA_KG = 3;
+    private static final double EXPRESS_SURCHARGE = 12;
+    private static final double INSURANCE_SURCHARGE = 6;
+    private static final double TAX_MULTIPLIER = 1.07;
+
     public double quote(Parcel parcel) {
-        double price;
-        if (parcel.destinationCountry().equals("ES")) {
-            price = 5;
-        } else if (parcel.destinationCountry().equals("PT")) {
-            price = 9;
-        } else {
-            price = 18;
+        double price = parcel.region().basePrice();
+        if (parcel.weightKg() > INCLUDED_WEIGHT_KG) {
+            price += (parcel.weightKg() - INCLUDED_WEIGHT_KG) * PRICE_PER_EXTRA_KG;
         }
-        if (parcel.weightKg() > 2) price += (parcel.weightKg() - 2) * 3;
-        if (parcel.express()) price += 12;
-        if (parcel.insured()) price += 6;
-        return Math.round(price * 1.07 * 100.0) / 100.0;
+        if (parcel.express()) {
+            price += EXPRESS_SURCHARGE;
+        }
+        if (parcel.insured()) {
+            price += INSURANCE_SURCHARGE;
+        }
+        return Math.round(price * TAX_MULTIPLIER * 100.0) / 100.0;
     }
 }

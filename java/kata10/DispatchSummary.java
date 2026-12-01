@@ -1,5 +1,6 @@
-import java.util.Locale;
+import java.util.List;
 
+/** Totals over a set of dispatches. Pure data: how it is shown is the caller's concern. */
 public record DispatchSummary(
     int dispatches,
     int express,
@@ -7,10 +8,19 @@ public record DispatchSummary(
     double revenue,
     int auditEntries
 ) {
-    public void print() {
-        System.out.printf(Locale.ROOT,
-            "Dispatches: %d | Express: %d | International: %d | Revenue: EUR %.2f%n",
-            dispatches, express, international, revenue);
-        System.out.println("Audit entries: " + auditEntries);
+    public static DispatchSummary of(List<DispatchRecord> records, int auditEntries) {
+        double revenue = 0;
+        int express = 0;
+        int international = 0;
+        for (DispatchRecord record : records) {
+            revenue += record.amount();
+            if (record.parcel().express()) {
+                express++;
+            }
+            if (record.parcel().region() == Region.INTERNATIONAL) {
+                international++;
+            }
+        }
+        return new DispatchSummary(records.size(), express, international, revenue, auditEntries);
     }
 }
